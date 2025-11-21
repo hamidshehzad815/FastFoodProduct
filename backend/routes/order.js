@@ -241,7 +241,10 @@ router.patch("/:id/status", authenticate, async (req, res) => {
     }
 
     // Admin and cashiers can complete orders; waiters cannot
-    if (status === "completed" && !["admin", "cashier"].includes(req.user.role)) {
+    if (
+      status === "completed" &&
+      !["admin", "cashier"].includes(req.user.role)
+    ) {
       return res
         .status(403)
         .json({ message: "Only admin and cashiers can complete orders" });

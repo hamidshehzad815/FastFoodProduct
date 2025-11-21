@@ -378,41 +378,79 @@ const Dashboard = () => {
                         {displayedOrders.length === 0 ? (
                           <TableRow>
                             <TableCell colSpan={8}>
-                              <Typography color="text.secondary">No recent orders to show</Typography>
+                              <Typography color="text.secondary">
+                                No recent orders to show
+                              </Typography>
                             </TableCell>
                           </TableRow>
                         ) : (
                           displayedOrders.map((order) => (
                             <TableRow key={order._id}>
                               <TableCell>
-                                <Typography variant="body2" sx={{ fontWeight: "bold" }}>
-                                  #{order.orderNumber.split("-")[1] || order.orderNumber.substring(order.orderNumber.length - 8)}
+                                <Typography
+                                  variant="body2"
+                                  sx={{ fontWeight: "bold" }}
+                                >
+                                  #
+                                  {order.orderNumber.split("-")[1] ||
+                                    order.orderNumber.substring(
+                                      order.orderNumber.length - 8
+                                    )}
                                 </Typography>
                               </TableCell>
                               <TableCell>
                                 {order.table && order.table.tableNumber ? (
-                                  <Chip label={`Table ${order.table.tableNumber}`} size="small" color="primary" />
+                                  <Chip
+                                    label={`Table ${order.table.tableNumber}`}
+                                    size="small"
+                                    color="primary"
+                                  />
                                 ) : (
-                                  <Chip label="Takeaway" size="small" color="default" />
+                                  <Chip
+                                    label="Takeaway"
+                                    size="small"
+                                    color="default"
+                                  />
                                 )}
                               </TableCell>
-                              <TableCell>{order.customerInfo?.name || "Walk-in"}</TableCell>
+                              <TableCell>
+                                {order.customerInfo?.name || "Walk-in"}
+                              </TableCell>
                               <TableCell>{order.items.length} items</TableCell>
                               <TableCell>
-                                <Typography variant="body1" sx={{ fontWeight: "bold" }}>Rs {order.total.toFixed(2)}</Typography>
+                                <Typography
+                                  variant="body1"
+                                  sx={{ fontWeight: "bold" }}
+                                >
+                                  Rs {order.total.toFixed(2)}
+                                </Typography>
                               </TableCell>
                               <TableCell>
-                                <Chip label={order.status} color={getStatusColor(order.status)} size="small" />
+                                <Chip
+                                  label={order.status}
+                                  color={getStatusColor(order.status)}
+                                  size="small"
+                                />
                               </TableCell>
                               <TableCell>
-                                <Typography variant="caption">{new Date(order.createdAt).toLocaleTimeString()}</Typography>
+                                <Typography variant="caption">
+                                  {new Date(
+                                    order.createdAt
+                                  ).toLocaleTimeString()}
+                                </Typography>
                               </TableCell>
                               <TableCell>
-                                {order.status !== "completed" && order.status !== "cancelled" && (
-                                  <IconButton onClick={() => handleEditOrder(order)} size="small" title="Edit Order" color="primary">
-                                    <Edit />
-                                  </IconButton>
-                                )}
+                                {order.status !== "completed" &&
+                                  order.status !== "cancelled" && (
+                                    <IconButton
+                                      onClick={() => handleEditOrder(order)}
+                                      size="small"
+                                      title="Edit Order"
+                                      color="primary"
+                                    >
+                                      <Edit />
+                                    </IconButton>
+                                  )}
                               </TableCell>
                             </TableRow>
                           ))

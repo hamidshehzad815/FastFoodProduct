@@ -292,7 +292,8 @@ const MenuManagement = () => {
 
   const handleCreateCategory = async () => {
     try {
-      if (!newCategory.name || !newCategory.displayName) return alert("Please fill in both fields");
+      if (!newCategory.name || !newCategory.displayName)
+        return alert("Please fill in both fields");
       await axios.post("/api/categories", newCategory);
       setNewCategory({ name: "", displayName: "" });
       setShowCategoryDialog(false);
@@ -339,7 +340,10 @@ const MenuManagement = () => {
           >
             Add Deal
           </Button>
-          <Button variant="outlined" onClick={() => setShowCategoryDialog(true)}>
+          <Button
+            variant="outlined"
+            onClick={() => setShowCategoryDialog(true)}
+          >
             Manage Categories
           </Button>
           <Button
@@ -375,7 +379,14 @@ const MenuManagement = () => {
                   flexDirection: "column",
                 }}
               >
-                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", mb: 1.5 }}>
+                <Box
+                  sx={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "flex-start",
+                    mb: 1.5,
+                  }}
+                >
                   <Typography
                     variant="h6"
                     component="div"
@@ -388,9 +399,24 @@ const MenuManagement = () => {
                   >
                     {item.name}
                   </Typography>
-                  <Box sx={{ display: "flex", gap: 0.5, flexDirection: "column", alignItems: "flex-end" }}>
-                    <Chip label={item.category} color={getCategoryColor(item.category)} size="small" />
-                    <Chip label={item.isAvailable ? "Available" : "Unavailable"} color={item.isAvailable ? "success" : "error"} size="small" />
+                  <Box
+                    sx={{
+                      display: "flex",
+                      gap: 0.5,
+                      flexDirection: "column",
+                      alignItems: "flex-end",
+                    }}
+                  >
+                    <Chip
+                      label={item.category}
+                      color={getCategoryColor(item.category)}
+                      size="small"
+                    />
+                    <Chip
+                      label={item.isAvailable ? "Available" : "Unavailable"}
+                      color={item.isAvailable ? "success" : "error"}
+                      size="small"
+                    />
                   </Box>
                 </Box>
 
@@ -514,7 +540,12 @@ const MenuManagement = () => {
           />
           <FormControl fullWidth sx={{ mt: 2 }} required>
             <InputLabel>Category</InputLabel>
-            <Select name="category" value={formData.category} onChange={handleFormChange} label="Category">
+            <Select
+              name="category"
+              value={formData.category}
+              onChange={handleFormChange}
+              label="Category"
+            >
               {categories.map((c) => (
                 <MenuItem key={c._id} value={c.name}>
                   {c.displayName}
@@ -785,20 +816,29 @@ const MenuManagement = () => {
           </Button>
         </DialogActions>
       </Dialog>
-      <Dialog open={showCategoryDialog} onClose={() => setShowCategoryDialog(false)} maxWidth="sm" fullWidth>
+      <Dialog
+        open={showCategoryDialog}
+        onClose={() => setShowCategoryDialog(false)}
+        maxWidth="sm"
+        fullWidth
+      >
         <DialogTitle>Manage Categories</DialogTitle>
         <DialogContent>
           <Box sx={{ display: "flex", gap: 2, mb: 2 }}>
             <TextField
               label="Name (key)"
               value={newCategory.name}
-              onChange={(e) => setNewCategory({ ...newCategory, name: e.target.value })}
+              onChange={(e) =>
+                setNewCategory({ ...newCategory, name: e.target.value })
+              }
               fullWidth
             />
             <TextField
               label="Display Name"
               value={newCategory.displayName}
-              onChange={(e) => setNewCategory({ ...newCategory, displayName: e.target.value })}
+              onChange={(e) =>
+                setNewCategory({ ...newCategory, displayName: e.target.value })
+              }
               fullWidth
             />
             <Button variant="contained" onClick={handleCreateCategory}>
@@ -807,10 +847,23 @@ const MenuManagement = () => {
           </Box>
           <Box>
             {categories.map((c) => (
-              <Paper key={c._id} sx={{ p: 1, mb: 1, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <Paper
+                key={c._id}
+                sx={{
+                  p: 1,
+                  mb: 1,
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
                 <Box>
-                  <Typography sx={{ fontWeight: "bold" }}>{c.displayName}</Typography>
-                  <Typography variant="caption" color="text.secondary">{c.name}</Typography>
+                  <Typography sx={{ fontWeight: "bold" }}>
+                    {c.displayName}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {c.name}
+                  </Typography>
                 </Box>
                 <Box>{/* future: edit/delete actions for admins */}</Box>
               </Paper>
@@ -821,7 +874,6 @@ const MenuManagement = () => {
           <Button onClick={() => setShowCategoryDialog(false)}>Close</Button>
         </DialogActions>
       </Dialog>
-
     </Box>
   );
 };

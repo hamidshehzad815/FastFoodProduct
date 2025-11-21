@@ -88,9 +88,11 @@ const OrderHistory = () => {
   const canCompleteAction = (order) => {
     if (!user) return false;
     // Only admin and cashier can mark complete from the table
-    return ["admin", "cashier"].includes(user.role) &&
+    return (
+      ["admin", "cashier"].includes(user.role) &&
       order.status !== "completed" &&
-      order.status !== "cancelled";
+      order.status !== "cancelled"
+    );
   };
 
   const fetchOrders = async () => {
@@ -222,9 +224,16 @@ const OrderHistory = () => {
         <body>
           <div class="header">
             <h2>CHEF ORDER</h2>
-            <div class="order-number">Order #${order.orderNumber.split("-")[1] || order.orderNumber.substring(order.orderNumber.length - 8)}</div>
+            <div class="order-number">Order #${
+              order.orderNumber.split("-")[1] ||
+              order.orderNumber.substring(order.orderNumber.length - 8)
+            }</div>
             <p>${new Date(order.createdAt).toLocaleTimeString()}</p>
-            ${order.table && order.table.tableNumber ? `<p><strong>Table ${order.table.tableNumber}</strong></p>` : '<p>TAKEAWAY</p>'}
+            ${
+              order.table && order.table.tableNumber
+                ? `<p><strong>Table ${order.table.tableNumber}</strong></p>`
+                : "<p>TAKEAWAY</p>"
+            }
           </div>
           
           <table>
@@ -544,65 +553,146 @@ const OrderHistory = () => {
               <React.Fragment key={order._id}>
                 <TableRow>
                   <TableCell>
-                    <IconButton size="small" onClick={() => toggleRow(order._id)}>
-                      {expandedRows[order._id] ? <ExpandLess /> : <ExpandMore />}
+                    <IconButton
+                      size="small"
+                      onClick={() => toggleRow(order._id)}
+                    >
+                      {expandedRows[order._id] ? (
+                        <ExpandLess />
+                      ) : (
+                        <ExpandMore />
+                      )}
                     </IconButton>
                   </TableCell>
                   <TableCell>
                     <Typography variant="body2" sx={{ fontWeight: "bold" }}>
-                      #{order.orderNumber.split("-")[1] || order.orderNumber.substring(order.orderNumber.length - 8)}
+                      #
+                      {order.orderNumber.split("-")[1] ||
+                        order.orderNumber.substring(
+                          order.orderNumber.length - 8
+                        )}
                     </Typography>
-                    <Typography variant="caption" color="text.secondary" display="block">
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      display="block"
+                    >
                       {new Date(order.createdAt).toLocaleDateString()}
                     </Typography>
                   </TableCell>
                   <TableCell>
                     {order.table && order.table.tableNumber ? (
-                      <Chip label={`Table ${order.table.tableNumber}`} size="small" color="primary" variant="outlined" />
+                      <Chip
+                        label={`Table ${order.table.tableNumber}`}
+                        size="small"
+                        color="primary"
+                        variant="outlined"
+                      />
                     ) : (
-                      <Chip label="Takeaway" size="small" color="default" variant="outlined" />
+                      <Chip
+                        label="Takeaway"
+                        size="small"
+                        color="default"
+                        variant="outlined"
+                      />
                     )}
                   </TableCell>
                   <TableCell>
                     <Box>
-                      <Typography variant="body2" sx={{ fontWeight: "bold", color: "primary.main" }}>
+                      <Typography
+                        variant="body2"
+                        sx={{ fontWeight: "bold", color: "primary.main" }}
+                      >
                         {order.cashier?.username || "Unknown"}
                       </Typography>
                     </Box>
                   </TableCell>
                   <TableCell>{order.items.length} items</TableCell>
                   <TableCell>
-                    <Typography variant="body1" sx={{ fontWeight: "bold" }}>Rs {order.total.toFixed(2)}</Typography>
+                    <Typography variant="body1" sx={{ fontWeight: "bold" }}>
+                      Rs {order.total.toFixed(2)}
+                    </Typography>
                   </TableCell>
                   <TableCell>
-                    <Chip label={order.status} color={getStatusColor(order.status)} size="small" />
+                    <Chip
+                      label={order.status}
+                      color={getStatusColor(order.status)}
+                      size="small"
+                    />
                   </TableCell>
                   <TableCell>
-                    <Chip label={order.paymentMethod} size="small" variant="outlined" />
+                    <Chip
+                      label={order.paymentMethod}
+                      size="small"
+                      variant="outlined"
+                    />
                   </TableCell>
                   <TableCell>
-                    <Typography variant="body2">{new Date(order.createdAt).toLocaleDateString()}</Typography>
-                    <Typography variant="caption" color="text.secondary">{new Date(order.createdAt).toLocaleTimeString()}</Typography>
+                    <Typography variant="body2">
+                      {new Date(order.createdAt).toLocaleDateString()}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {new Date(order.createdAt).toLocaleTimeString()}
+                    </Typography>
                   </TableCell>
                   <TableCell>
-                    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-                      <IconButton onClick={() => printBill(order)} size="small" title="Print Bill"><Print /></IconButton>
-                      <IconButton onClick={() => printChefOrder(order)} size="small" title="Print Kitchen"><Delete /></IconButton>
+                    <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
+                      <IconButton
+                        onClick={() => printBill(order)}
+                        size="small"
+                        title="Print Bill"
+                      >
+                        <Print />
+                      </IconButton>
+                      <IconButton
+                        onClick={() => printChefOrder(order)}
+                        size="small"
+                        title="Print Kitchen"
+                      >
+                        <Delete />
+                      </IconButton>
                     </Box>
                     {canEditAction(order) && (
-                      <IconButton onClick={() => handleEditOrder(order)} size="small" title="Edit Order" color="primary" sx={{ ml: 1 }}><Edit /></IconButton>
+                      <IconButton
+                        onClick={() => handleEditOrder(order)}
+                        size="small"
+                        title="Edit Order"
+                        color="primary"
+                        sx={{ ml: 1 }}
+                      >
+                        <Edit />
+                      </IconButton>
                     )}
                     {canCompleteAction(order) && (
-                      <Button size="small" variant="contained" color="success" onClick={() => updateOrderStatus(order._id, "completed")} sx={{ ml: 1 }}>Complete</Button>
+                      <Button
+                        size="small"
+                        variant="contained"
+                        color="success"
+                        onClick={() =>
+                          updateOrderStatus(order._id, "completed")
+                        }
+                        sx={{ ml: 1 }}
+                      >
+                        Complete
+                      </Button>
                     )}
                   </TableCell>
                 </TableRow>
 
                 <TableRow>
-                  <TableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={10}>
-                    <Collapse in={!!expandedRows[order._id]} timeout="auto" unmountOnExit>
+                  <TableCell
+                    style={{ paddingBottom: 0, paddingTop: 0 }}
+                    colSpan={10}
+                  >
+                    <Collapse
+                      in={!!expandedRows[order._id]}
+                      timeout="auto"
+                      unmountOnExit
+                    >
                       <Box sx={{ margin: 2 }}>
-                        <Typography variant="subtitle2" gutterBottom>Items</Typography>
+                        <Typography variant="subtitle2" gutterBottom>
+                          Items
+                        </Typography>
                         <Table size="small">
                           <TableHead>
                             <TableRow>
@@ -615,15 +705,23 @@ const OrderHistory = () => {
                           <TableBody>
                             {order.items.map((it) => (
                               <TableRow key={it._id || it.menuItem._id}>
-                                <TableCell>{it.menuItem?.name || it.name}</TableCell>
+                                <TableCell>
+                                  {it.menuItem?.name || it.name}
+                                </TableCell>
                                 <TableCell>{it.quantity}</TableCell>
                                 <TableCell>Rs {it.price.toFixed(2)}</TableCell>
-                                <TableCell>Rs {(it.price * it.quantity).toFixed(2)}</TableCell>
+                                <TableCell>
+                                  Rs {(it.price * it.quantity).toFixed(2)}
+                                </TableCell>
                               </TableRow>
                             ))}
                             <TableRow>
-                              <TableCell colSpan={3} align="right"><strong>Total</strong></TableCell>
-                              <TableCell><strong>Rs {order.total.toFixed(2)}</strong></TableCell>
+                              <TableCell colSpan={3} align="right">
+                                <strong>Total</strong>
+                              </TableCell>
+                              <TableCell>
+                                <strong>Rs {order.total.toFixed(2)}</strong>
+                              </TableCell>
                             </TableRow>
                           </TableBody>
                         </Table>
