@@ -25,8 +25,8 @@ router.get("/", authenticate, async (req, res) => {
     const { page = 1, limit = 20, status } = req.query;
     const query = {};
 
-    // Cashiers can only see their own orders
-    if (req.user.role === "cashier") {
+    // Only waiters are restricted to their own orders; cashiers and admin see all orders
+    if (req.user.role === "waiter") {
       query.cashier = req.user._id;
     }
 
@@ -181,9 +181,9 @@ router.put("/:id/items", authenticate, async (req, res) => {
         .json({ message: "Cannot edit completed or cancelled orders" });
     }
 
-    // Cashiers can only edit their own orders
+    // Only waiters are restricted to editing their own orders
     if (
-      req.user.role === "cashier" &&
+      req.user.role === "waiter" &&
       order.cashier.toString() !== req.user._id.toString()
     ) {
       return res.status(403).json({ message: "Access denied" });
@@ -240,11 +240,11 @@ router.patch("/:id/status", authenticate, async (req, res) => {
       return res.status(400).json({ message: "Invalid status" });
     }
 
-    // Only admin can complete orders
-    if (status === "completed" && req.user.role !== "admin") {
+    // Admin and cashiers can complete orders; waiters cannot
+    if (status === "completed" && !["admin", "cashier"].includes(req.user.role)) {
       return res
         .status(403)
-        .json({ message: "Only admin can complete orders" });
+        .json({ message: "Only admin and cashiers can complete orders" });
     }
 
     const order = await Order.findById(req.params.id).populate("table");

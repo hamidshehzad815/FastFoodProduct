@@ -53,9 +53,11 @@ app.get("/api/test", (req, res) => {
 // Routes
 app.use("/api/auth", require("./routes/auth"));
 app.use("/api/menu", require("./routes/menu"));
+app.use("/api/categories", require("./routes/category"));
 app.use("/api/orders", require("./routes/order"));
 app.use("/api/sales", require("./routes/sales"));
 app.use("/api/tables", require("./routes/table"));
+app.use("/api/categories", require("./routes/category"));
 
 // 404 handler
 app.use((req, res) => {

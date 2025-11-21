@@ -53,7 +53,8 @@ const Login = () => {
 
       if (result.success) {
         console.log("Login successful, navigating...");
-        navigate("/", { replace: true });
+        // indicate to the root route that this navigation came from login
+        navigate("/", { replace: true, state: { fromLogin: true } });
       } else {
         setError(result.message || "Invalid credentials");
       }

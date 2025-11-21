@@ -49,9 +49,7 @@ router.post(
     body("price")
       .isFloat({ min: 0 })
       .withMessage("Price must be a positive number"),
-    body("category")
-      .isIn(["burger", "pizza", "drink", "dessert", "side", "combo", "deal"])
-      .withMessage("Invalid category"),
+    body("category").isString().notEmpty().withMessage("Category is required"),
   ],
   async (req, res) => {
     try {

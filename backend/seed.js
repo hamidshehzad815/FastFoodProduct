@@ -3,6 +3,7 @@ const dotenv = require("dotenv");
 const User = require("./models/User");
 const MenuItem = require("./models/MenuItem");
 const Table = require("./models/Table");
+const Category = require("./models/Category");
 
 dotenv.config();
 
@@ -22,8 +23,22 @@ const seedData = async () => {
     await User.deleteMany({});
     await MenuItem.deleteMany({});
     await Table.deleteMany({});
+    await Category.deleteMany({});
 
     console.log("Existing data cleared...");
+
+    // Create default categories
+    const categories = [
+      { name: "burger", displayName: "Burger", sortOrder: 1 },
+      { name: "pizza", displayName: "Pizza", sortOrder: 2 },
+      { name: "drink", displayName: "Drink", sortOrder: 3 },
+      { name: "dessert", displayName: "Dessert", sortOrder: 4 },
+      { name: "side", displayName: "Side", sortOrder: 5 },
+      { name: "combo", displayName: "Combo", sortOrder: 6 },
+      { name: "deal", displayName: "Deal", sortOrder: 7 },
+    ];
+    await Category.insertMany(categories);
+    console.log(`${categories.length} categories created`);
 
     // Create admin user
     const adminUser = new User({
@@ -34,14 +49,23 @@ const seedData = async () => {
     await adminUser.save();
     console.log("Admin user created: admin / admin123");
 
-    // Create sample cashier users
-    const cashier1 = new User({
+    // Create sample waiter user
+    const waiter1 = new User({
       username: "waiter1",
       password: "waiter123",
+      role: "waiter",
+    });
+    await waiter1.save();
+    console.log("Waiter created: waiter1 / waiter123");
+
+    // Create sample cashier user
+    const cashier1 = new User({
+      username: "cashier1",
+      password: "cashier123",
       role: "cashier",
     });
     await cashier1.save();
-    console.log("Waiter created: waiter1 / waiter123");
+    console.log("Cashier created: cashier1 / cashier123");
 
     // Create sample menu items
     const menuItems = [

@@ -37,7 +37,7 @@ const UserManagement = () => {
   const [formData, setFormData] = useState({
     username: "",
     password: "",
-    role: "cashier",
+    role: "waiter",
   });
   const [passwordData, setPasswordData] = useState({
     password: "",
@@ -326,6 +326,7 @@ const UserManagement = () => {
               value={formData.role}
               onChange={handleFormChange}
             >
+              <MenuItem value="waiter">Waiter</MenuItem>
               <MenuItem value="cashier">Cashier</MenuItem>
               <MenuItem value="admin">Admin</MenuItem>
             </Select>

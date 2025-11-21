@@ -1,6 +1,6 @@
 import React from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import { AuthProvider } from "./contexts/AuthContext";
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { AuthProvider, useAuth } from "./contexts/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
@@ -13,6 +13,33 @@ import SalesReports from "./pages/SalesReports";
 import UserManagement from "./pages/UserManagement";
 
 function App() {
+  const HomeRedirect = () => {
+    const { user } = useAuth();
+    const location = useLocation();
+
+    // While auth is resolving, render nothing (AuthProvider sets loading)
+    if (!user) return <Dashboard />; // fallback: render dashboard until user is set
+
+    // Only auto-redirect immediately after login (Login sets state.fromLogin = true).
+    // This allows users (e.g., waiters) to manually click Dashboard later.
+    const cameFromLogin = location.state && location.state.fromLogin;
+
+    if (cameFromLogin) {
+      // Cashiers should land on Orders only
+      if (user.role === "cashier") {
+        return <Navigate to="/order-history" replace />;
+      }
+
+      // Waiters should land on New Order
+      if (user.role === "waiter") {
+        return <Navigate to="/new-order" replace />;
+      }
+    }
+
+    // Admin (and others) see dashboard
+    return <Dashboard />;
+  };
+
   return (
     <AuthProvider>
       <Router>
@@ -23,7 +50,7 @@ function App() {
             element={
               <ProtectedRoute>
                 <Layout>
-                  <Dashboard />
+                  <HomeRedirect />
                 </Layout>
               </ProtectedRoute>
             }
@@ -41,7 +68,7 @@ function App() {
           <Route
             path="/order-history"
             element={
-              <ProtectedRoute requiredRole="admin">
+              <ProtectedRoute requiredRole={["admin", "cashier", "waiter"]}>
                 <Layout>
                   <OrderHistory />
                 </Layout>

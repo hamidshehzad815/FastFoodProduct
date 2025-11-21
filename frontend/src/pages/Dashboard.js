@@ -78,6 +78,7 @@ const Dashboard = () => {
 
   const fetchDashboardData = async () => {
     try {
+      if (!user) return; // wait until auth user is loaded
       const requests = [axios.get("/api/orders?limit=10&status=pending")];
 
       if (user.role === "admin") {
@@ -105,7 +106,12 @@ const Dashboard = () => {
   useEffect(() => {
     fetchDashboardData();
     fetchMenuItems();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const displayedOrders =
+    user && user.role === "waiter"
+      ? recentOrders.filter((o) => String(o.cashier?._id) === String(user._id))
+      : recentOrders;
 
   const fetchMenuItems = async () => {
     try {
@@ -124,9 +130,21 @@ const Dashboard = () => {
     }
 
     // Check if this order belongs to the current user (only for cashiers)
-    if (user.role === "cashier" && order.cashier?._id !== user.id) {
+    if (user.role === "cashier" && order.cashier?._id !== user._id) {
       alert("You can only edit your own orders");
       return;
+    }
+
+    // Waiters may only edit their own pending orders
+    if (user.role === "waiter") {
+      if (String(order.cashier?._id) !== String(user._id)) {
+        alert("You can only edit orders assigned to you");
+        return;
+      }
+      if (order.status !== "pending") {
+        alert("You can only edit pending orders");
+        return;
+      }
     }
 
     setEditingOrder(order);
@@ -338,12 +356,10 @@ const Dashboard = () => {
               <Box sx={{ display: "flex", justifyContent: "center", py: 4 }}>
                 <CircularProgress />
               </Box>
-            ) : recentOrders.length === 0 ? (
-              <Typography color="text.secondary">No recent orders</Typography>
             ) : (
               <>
-                {/* Waiter View - Table Format with Edit Option */}
-                {user.role === "cashier" ? (
+                {/* Waiter/Cashier View - Table Format with Edit Option */}
+                {user.role === "cashier" || user.role === "waiter" ? (
                   <TableContainer>
                     <Table>
                       <TableHead>
@@ -359,74 +375,48 @@ const Dashboard = () => {
                         </TableRow>
                       </TableHead>
                       <TableBody>
-                        {recentOrders.map((order) => (
-                          <TableRow key={order._id}>
-                            <TableCell>
-                              <Typography
-                                variant="body2"
-                                sx={{ fontWeight: "bold" }}
-                              >
-                                #
-                                {order.orderNumber.split("-")[1] ||
-                                  order.orderNumber.substring(
-                                    order.orderNumber.length - 8
-                                  )}
-                              </Typography>
+                        {displayedOrders.length === 0 ? (
+                          <TableRow>
+                            <TableCell colSpan={8}>
+                              <Typography color="text.secondary">No recent orders to show</Typography>
                             </TableCell>
-                            <TableCell>
-                              {order.table && order.table.tableNumber ? (
-                                <Chip
-                                  label={`Table ${order.table.tableNumber}`}
-                                  size="small"
-                                  color="primary"
-                                />
-                              ) : (
-                                <Chip
-                                  label="Takeaway"
-                                  size="small"
-                                  color="default"
-                                />
-                              )}
-                            </TableCell>
-                            <TableCell>
-                              {order.customerInfo?.name || "Walk-in"}
-                            </TableCell>
-                            <TableCell>{order.items.length} items</TableCell>
-                            <TableCell>
-                              <Typography
-                                variant="body1"
-                                sx={{ fontWeight: "bold" }}
-                              >
-                                Rs {order.total.toFixed(2)}
-                              </Typography>
-                            </TableCell>
-                            <TableCell>
-                              <Chip
-                                label={order.status}
-                                color={getStatusColor(order.status)}
-                                size="small"
-                              />
-                            </TableCell>
-                            <TableCell>
-                              <Typography variant="caption">
-                                {new Date(order.createdAt).toLocaleTimeString()}
-                              </Typography>
-                            </TableCell>
-                            <TableCell>
-                              {order.status !== "completed" &&
-                                order.status !== "cancelled" && (
-                                  <IconButton
-                                    onClick={() => handleEditOrder(order)}
-                                    size="small"
-                                    title="Edit Order"
-                                    color="primary"
-                                  >
+                          </TableRow>
+                        ) : (
+                          displayedOrders.map((order) => (
+                            <TableRow key={order._id}>
+                              <TableCell>
+                                <Typography variant="body2" sx={{ fontWeight: "bold" }}>
+                                  #{order.orderNumber.split("-")[1] || order.orderNumber.substring(order.orderNumber.length - 8)}
+                                </Typography>
+                              </TableCell>
+                              <TableCell>
+                                {order.table && order.table.tableNumber ? (
+                                  <Chip label={`Table ${order.table.tableNumber}`} size="small" color="primary" />
+                                ) : (
+                                  <Chip label="Takeaway" size="small" color="default" />
+                                )}
+                              </TableCell>
+                              <TableCell>{order.customerInfo?.name || "Walk-in"}</TableCell>
+                              <TableCell>{order.items.length} items</TableCell>
+                              <TableCell>
+                                <Typography variant="body1" sx={{ fontWeight: "bold" }}>Rs {order.total.toFixed(2)}</Typography>
+                              </TableCell>
+                              <TableCell>
+                                <Chip label={order.status} color={getStatusColor(order.status)} size="small" />
+                              </TableCell>
+                              <TableCell>
+                                <Typography variant="caption">{new Date(order.createdAt).toLocaleTimeString()}</Typography>
+                              </TableCell>
+                              <TableCell>
+                                {order.status !== "completed" && order.status !== "cancelled" && (
+                                  <IconButton onClick={() => handleEditOrder(order)} size="small" title="Edit Order" color="primary">
                                     <Edit />
                                   </IconButton>
                                 )}
-                            </TableCell>
-                          </TableRow>
-                        ))}
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        )}
                       </TableBody>
                     </Table>
                   </TableContainer>

@@ -19,7 +19,6 @@ const menuItemSchema = new mongoose.Schema(
     category: {
       type: String,
       required: true,
-      enum: ["burger", "pizza", "drink", "dessert", "side", "combo", "deal"],
     },
     image: {
       type: String,

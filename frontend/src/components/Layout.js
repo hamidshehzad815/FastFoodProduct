@@ -53,19 +53,19 @@ const Layout = ({ children }) => {
       text: "Dashboard",
       icon: <Dashboard />,
       path: "/",
-      roles: ["admin", "cashier"],
+      roles: ["admin", "waiter"],
     },
     {
       text: "New Order",
       icon: <AddShoppingCart />,
       path: "/new-order",
-      roles: ["admin", "cashier"],
+      roles: ["admin", "waiter"],
     },
     {
-      text: "Order History",
+      text: "Orders",
       icon: <AddShoppingCart />,
       path: "/order-history",
-      roles: ["admin"],
+      roles: ["admin", "cashier"],
     },
     {
       text: "Menu Management",

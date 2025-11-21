@@ -77,8 +77,8 @@ router.post(
       .isLength({ min: 6 })
       .withMessage("Password must be at least 6 characters"),
     body("role")
-      .isIn(["admin", "cashier"])
-      .withMessage("Role must be admin or cashier"),
+      .isIn(["admin", "cashier", "waiter"])
+      .withMessage("Role must be admin, cashier or waiter"),
   ],
   async (req, res) => {
     try {

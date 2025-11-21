@@ -11,6 +11,7 @@ import {
   TableRow,
   Chip,
   IconButton,
+  Collapse,
   FormControl,
   Select,
   MenuItem,
@@ -36,6 +37,8 @@ import {
   Add,
   Remove,
   Delete,
+  ExpandMore,
+  ExpandLess,
 } from "@mui/icons-material";
 import axios from "axios";
 import { useAuth } from "../contexts/AuthContext";
@@ -56,12 +59,39 @@ const OrderHistory = () => {
   const [editCart, setEditCart] = useState([]);
   const [menuItems, setMenuItems] = useState([]);
   const [searchMenuItem, setSearchMenuItem] = useState("");
+  const [expandedRows, setExpandedRows] = useState({});
   const { user } = useAuth();
 
   useEffect(() => {
     fetchOrders();
     fetchMenuItems();
   }, []);
+
+  // note: action-specific helpers below control edit/complete permissions
+
+  const canEditAction = (order) => {
+    if (!user) return false;
+    // Admins and cashiers can edit non-completed/non-cancelled orders
+    if (["admin", "cashier"].includes(user.role)) {
+      return order.status !== "completed" && order.status !== "cancelled";
+    }
+    // Waiters can only edit pending orders they own
+    if (user.role === "waiter") {
+      return (
+        order.status === "pending" &&
+        String(order.cashier?._id) === String(user._id)
+      );
+    }
+    return false;
+  };
+
+  const canCompleteAction = (order) => {
+    if (!user) return false;
+    // Only admin and cashier can mark complete from the table
+    return ["admin", "cashier"].includes(user.role) &&
+      order.status !== "completed" &&
+      order.status !== "cancelled";
+  };
 
   const fetchOrders = async () => {
     try {
@@ -81,6 +111,10 @@ const OrderHistory = () => {
     } catch (error) {
       console.error("Error fetching menu items:", error);
     }
+  };
+
+  const toggleRow = (orderId) => {
+    setExpandedRows((prev) => ({ ...prev, [orderId]: !prev[orderId] }));
   };
 
   const updateOrderStatus = async (orderId, status) => {
@@ -164,6 +198,60 @@ const OrderHistory = () => {
     `;
 
     printWindow.document.write(billContent);
+    printWindow.document.close();
+    printWindow.print();
+  };
+
+  const printChefOrder = (order) => {
+    const printWindow = window.open("", "_blank");
+    const chefContent = `
+      <html>
+        <head>
+          <title>Chef Order - ${order.orderNumber}</title>
+          <style>
+            body { font-family: Arial, sans-serif; padding: 20px; }
+            .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 10px; }
+            .order-number { font-size: 2em; font-weight: bold; margin: 10px 0; }
+            table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+            th, td { border-bottom: 1px solid #ddd; padding: 12px 8px; text-align: left; font-size: 1.1em; }
+            th { background-color: #f5f5f5; }
+            .item-name { font-weight: bold; }
+            .quantity { font-size: 1.3em; font-weight: bold; }
+          </style>
+        </head>
+        <body>
+          <div class="header">
+            <h2>CHEF ORDER</h2>
+            <div class="order-number">Order #${order.orderNumber.split("-")[1] || order.orderNumber.substring(order.orderNumber.length - 8)}</div>
+            <p>${new Date(order.createdAt).toLocaleTimeString()}</p>
+            ${order.table && order.table.tableNumber ? `<p><strong>Table ${order.table.tableNumber}</strong></p>` : '<p>TAKEAWAY</p>'}
+          </div>
+          
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th style="text-align: center; width: 80px;">Qty</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${order.items
+                .map(
+                  (item) => `
+                <tr>
+                  <td class="item-name">${item.menuItem.name}</td>
+                  <td class="quantity" style="text-align: center;">${item.quantity}</td>
+                </tr>
+              `
+                )
+                .join("")}
+            </tbody>
+          </table>
+        </body>
+      </html>
+    `;
+
+    printWindow.document.write(chefContent);
     printWindow.document.close();
     printWindow.print();
   };
@@ -438,6 +526,7 @@ const OrderHistory = () => {
         <Table>
           <TableHead>
             <TableRow>
+              <TableCell />
               <TableCell>Order Number</TableCell>
               <TableCell>Table</TableCell>
               <TableCell>Waiter</TableCell>
@@ -452,136 +541,97 @@ const OrderHistory = () => {
           </TableHead>
           <TableBody>
             {filteredOrders.map((order) => (
-              <TableRow key={order._id}>
-                <TableCell>
-                  <Typography variant="body2" sx={{ fontWeight: "bold" }}>
-                    #
-                    {order.orderNumber.split("-")[1] ||
-                      order.orderNumber.substring(order.orderNumber.length - 8)}
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    color="text.secondary"
-                    display="block"
-                  >
-                    {new Date(order.createdAt).toLocaleDateString()}
-                  </Typography>
-                </TableCell>
-                <TableCell>
-                  {order.table && order.table.tableNumber ? (
-                    <Chip
-                      label={`Table ${order.table.tableNumber}`}
-                      size="small"
-                      color="primary"
-                      variant="outlined"
-                    />
-                  ) : (
-                    <Chip
-                      label="Takeaway"
-                      size="small"
-                      color="default"
-                      variant="outlined"
-                    />
-                  )}
-                </TableCell>
-                <TableCell>
-                  <Box>
-                    <Typography
-                      variant="body2"
-                      sx={{ fontWeight: "bold", color: "primary.main" }}
-                    >
-                      {order.cashier?.username || "Unknown"}
+              <React.Fragment key={order._id}>
+                <TableRow>
+                  <TableCell>
+                    <IconButton size="small" onClick={() => toggleRow(order._id)}>
+                      {expandedRows[order._id] ? <ExpandLess /> : <ExpandMore />}
+                    </IconButton>
+                  </TableCell>
+                  <TableCell>
+                    <Typography variant="body2" sx={{ fontWeight: "bold" }}>
+                      #{order.orderNumber.split("-")[1] || order.orderNumber.substring(order.orderNumber.length - 8)}
                     </Typography>
-                    {/* <Chip
-                      label={order.cashier?.role || "N/A"}
-                      size="small"
-                      color={
-                        order.cashier?.role === "admin" ? "primary" : "default"
-                      }
-                      sx={{ mt: 0.5 }}
-                    /> */}
-                  </Box>
-                </TableCell>
-                {/* <TableCell>
-                  {order.customerInfo?.name || "Walk-in Customer"}
-                  {order.customerInfo?.phone && (
-                    <Typography
-                      variant="caption"
-                      display="block"
-                      color="text.secondary"
-                    >
-                      {order.customerInfo.phone}
+                    <Typography variant="caption" color="text.secondary" display="block">
+                      {new Date(order.createdAt).toLocaleDateString()}
                     </Typography>
-                  )}
-                </TableCell> */}
-                <TableCell>{order.items.length} items</TableCell>
-                <TableCell>
-                  <Typography variant="body1" sx={{ fontWeight: "bold" }}>
-                    Rs {order.total.toFixed(2)}
-                  </Typography>
-                </TableCell>
-                <TableCell>
-                  <Chip
-                    label={order.status}
-                    color={getStatusColor(order.status)}
-                    size="small"
-                  />
-                </TableCell>
-                <TableCell>
-                  <Chip
-                    label={order.paymentMethod}
-                    size="small"
-                    variant="outlined"
-                  />
-                </TableCell>
-                <TableCell>
-                  <Typography variant="body2">
-                    {new Date(order.createdAt).toLocaleDateString()}
-                  </Typography>
-                  <Typography variant="caption" color="text.secondary">
-                    {new Date(order.createdAt).toLocaleTimeString()}
-                  </Typography>
-                </TableCell>
-                <TableCell>
-                  <IconButton
-                    onClick={() => printBill(order)}
-                    size="small"
-                    title="Print Bill"
-                  >
-                    <Print />
-                  </IconButton>
-                  {order.status !== "completed" &&
-                    order.status !== "cancelled" && (
-                      <>
-                        {(user?.role === "admin" ||
-                          order.cashier?._id === user?.id) && (
-                          <IconButton
-                            onClick={() => handleEditOrder(order)}
-                            size="small"
-                            title="Edit Order"
-                            color="primary"
-                            sx={{ ml: 1 }}
-                          >
-                            <Edit />
-                          </IconButton>
-                        )}
-                        {user?.role === "admin" && (
-                          <Button
-                            size="small"
-                            variant="contained"
-                            color="success"
-                            onClick={() =>
-                              updateOrderStatus(order._id, "completed")
-                            }
-                            sx={{ ml: 1 }}
-                          >
-                            Complete
-                          </Button>
-                        )}
-                      </>
+                  </TableCell>
+                  <TableCell>
+                    {order.table && order.table.tableNumber ? (
+                      <Chip label={`Table ${order.table.tableNumber}`} size="small" color="primary" variant="outlined" />
+                    ) : (
+                      <Chip label="Takeaway" size="small" color="default" variant="outlined" />
                     )}
-                </TableCell>
-              </TableRow>
+                  </TableCell>
+                  <TableCell>
+                    <Box>
+                      <Typography variant="body2" sx={{ fontWeight: "bold", color: "primary.main" }}>
+                        {order.cashier?.username || "Unknown"}
+                      </Typography>
+                    </Box>
+                  </TableCell>
+                  <TableCell>{order.items.length} items</TableCell>
+                  <TableCell>
+                    <Typography variant="body1" sx={{ fontWeight: "bold" }}>Rs {order.total.toFixed(2)}</Typography>
+                  </TableCell>
+                  <TableCell>
+                    <Chip label={order.status} color={getStatusColor(order.status)} size="small" />
+                  </TableCell>
+                  <TableCell>
+                    <Chip label={order.paymentMethod} size="small" variant="outlined" />
+                  </TableCell>
+                  <TableCell>
+                    <Typography variant="body2">{new Date(order.createdAt).toLocaleDateString()}</Typography>
+                    <Typography variant="caption" color="text.secondary">{new Date(order.createdAt).toLocaleTimeString()}</Typography>
+                  </TableCell>
+                  <TableCell>
+                    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+                      <IconButton onClick={() => printBill(order)} size="small" title="Print Bill"><Print /></IconButton>
+                      <IconButton onClick={() => printChefOrder(order)} size="small" title="Print Kitchen"><Delete /></IconButton>
+                    </Box>
+                    {canEditAction(order) && (
+                      <IconButton onClick={() => handleEditOrder(order)} size="small" title="Edit Order" color="primary" sx={{ ml: 1 }}><Edit /></IconButton>
+                    )}
+                    {canCompleteAction(order) && (
+                      <Button size="small" variant="contained" color="success" onClick={() => updateOrderStatus(order._id, "completed")} sx={{ ml: 1 }}>Complete</Button>
+                    )}
+                  </TableCell>
+                </TableRow>
+
+                <TableRow>
+                  <TableCell style={{ paddingBottom: 0, paddingTop: 0 }} colSpan={10}>
+                    <Collapse in={!!expandedRows[order._id]} timeout="auto" unmountOnExit>
+                      <Box sx={{ margin: 2 }}>
+                        <Typography variant="subtitle2" gutterBottom>Items</Typography>
+                        <Table size="small">
+                          <TableHead>
+                            <TableRow>
+                              <TableCell>Item</TableCell>
+                              <TableCell>Qty</TableCell>
+                              <TableCell>Price</TableCell>
+                              <TableCell>Total</TableCell>
+                            </TableRow>
+                          </TableHead>
+                          <TableBody>
+                            {order.items.map((it) => (
+                              <TableRow key={it._id || it.menuItem._id}>
+                                <TableCell>{it.menuItem?.name || it.name}</TableCell>
+                                <TableCell>{it.quantity}</TableCell>
+                                <TableCell>Rs {it.price.toFixed(2)}</TableCell>
+                                <TableCell>Rs {(it.price * it.quantity).toFixed(2)}</TableCell>
+                              </TableRow>
+                            ))}
+                            <TableRow>
+                              <TableCell colSpan={3} align="right"><strong>Total</strong></TableCell>
+                              <TableCell><strong>Rs {order.total.toFixed(2)}</strong></TableCell>
+                            </TableRow>
+                          </TableBody>
+                        </Table>
+                      </Box>
+                    </Collapse>
+                  </TableCell>
+                </TableRow>
+              </React.Fragment>
             ))}
           </TableBody>
         </Table>
