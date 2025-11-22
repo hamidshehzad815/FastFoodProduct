@@ -54,6 +54,7 @@ const MenuManagement = () => {
     dealItems: [],
   });
   const [dealItemSearch, setDealItemSearch] = useState("");
+  const [menuSearch, setMenuSearch] = useState("");
   const [categories, setCategories] = useState([]);
   const [showCategoryDialog, setShowCategoryDialog] = useState(false);
   const [newCategory, setNewCategory] = useState({ name: "", displayName: "" });
@@ -296,11 +297,22 @@ const MenuManagement = () => {
         return alert("Please fill in both fields");
       await axios.post("/api/categories", newCategory);
       setNewCategory({ name: "", displayName: "" });
-      setShowCategoryDialog(false);
       fetchCategories();
     } catch (err) {
       console.error("Error creating category:", err);
       alert(err.response?.data?.message || "Failed to create category");
+    }
+  };
+
+  const handleDeleteCategory = async (categoryId) => {
+    if (!window.confirm("Are you sure you want to delete this category?"))
+      return;
+    try {
+      await axios.delete(`/api/categories/${categoryId}`);
+      fetchCategories();
+    } catch (err) {
+      console.error("Error deleting category:", err);
+      alert(err.response?.data?.message || "Failed to delete category");
     }
   };
 
@@ -312,6 +324,14 @@ const MenuManagement = () => {
         item.name.toLowerCase().includes(dealItemSearch.toLowerCase()) ||
         item.category.toLowerCase().includes(dealItemSearch.toLowerCase())
     );
+
+  const filteredMenuItems = menuItems.filter((item) =>
+    menuSearch === ""
+      ? true
+      : item.name.toLowerCase().includes(menuSearch.toLowerCase()) ||
+        item.description.toLowerCase().includes(menuSearch.toLowerCase()) ||
+        item.category.toLowerCase().includes(menuSearch.toLowerCase())
+  );
 
   return (
     <Box>
@@ -356,8 +376,24 @@ const MenuManagement = () => {
         </Box>
       </Box>
 
+      <Paper sx={{ p: 2, mb: 3 }}>
+        <TextField
+          fullWidth
+          placeholder="Search menu items by name, description, or category..."
+          value={menuSearch}
+          onChange={(e) => setMenuSearch(e.target.value)}
+          InputProps={{
+            startAdornment: (
+              <InputAdornment position="start">
+                <SearchIcon />
+              </InputAdornment>
+            ),
+          }}
+        />
+      </Paper>
+
       <Grid container spacing={3}>
-        {menuItems.map((item) => (
+        {filteredMenuItems.map((item) => (
           <Grid item xs={12} sm={6} md={4} lg={3} key={item._id}>
             <Card
               sx={{
@@ -865,7 +901,14 @@ const MenuManagement = () => {
                     {c.name}
                   </Typography>
                 </Box>
-                <Box>{/* future: edit/delete actions for admins */}</Box>
+                <IconButton
+                  size="small"
+                  color="error"
+                  onClick={() => handleDeleteCategory(c._id)}
+                  title="Delete category"
+                >
+                  <Delete />
+                </IconButton>
               </Paper>
             ))}
           </Box>

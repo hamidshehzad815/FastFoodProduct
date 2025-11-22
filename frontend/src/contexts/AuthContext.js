@@ -28,7 +28,9 @@ export const AuthProvider = ({ children }) => {
   const fetchUser = async () => {
     try {
       const response = await axios.get("/api/auth/me");
-      setUser(response.data);
+      // normalize server user shape: provide both `id` and `_id`
+      const serverUser = response.data;
+      setUser({ ...serverUser, _id: serverUser.id });
     } catch (error) {
       localStorage.removeItem("token");
       delete axios.defaults.headers.common["Authorization"];
@@ -47,7 +49,8 @@ export const AuthProvider = ({ children }) => {
       const { token, user } = response.data;
       localStorage.setItem("token", token);
       axios.defaults.headers.common["Authorization"] = `Bearer ${token}`;
-      setUser(user);
+      // normalize user shape for frontend convenience
+      setUser({ ...user, _id: user.id });
       return { success: true };
     } catch (error) {
       return {

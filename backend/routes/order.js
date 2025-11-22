@@ -3,6 +3,8 @@ const { body, validationResult } = require("express-validator");
 const Order = require("../models/Order");
 const MenuItem = require("../models/MenuItem");
 const Table = require("../models/Table");
+const User = require("../models/User");
+const Notification = require("../models/Notification");
 const { authenticate } = require("../middleware/auth");
 
 const router = express.Router();
@@ -86,6 +88,8 @@ router.post(
         customerInfo,
         discount = 0,
         tableId,
+        orderType = "takeaway",
+        cashierId,
       } = req.body;
 
       // If table is selected, check if it's available
@@ -125,8 +129,17 @@ router.post(
       const tax = 0; // Remove tax calculation
       const total = subtotal - discount;
 
+      // Use specified cashier if provided and user is admin or cashier
+      let cashierToUse = req.user._id;
+      if (
+        cashierId &&
+        (req.user.role === "admin" || req.user.role === "cashier")
+      ) {
+        cashierToUse = cashierId;
+      }
+
       const orderData = {
-        cashier: req.user._id,
+        cashier: cashierToUse,
         items: validatedItems,
         subtotal,
         tax,
@@ -135,6 +148,7 @@ router.post(
         paymentMethod,
         customerInfo,
         table: tableId || null,
+        orderType: orderType,
         status: "pending",
       };
 
@@ -153,6 +167,25 @@ router.post(
           status: "occupied",
           currentOrder: order._id,
         });
+      }
+
+      // Send notification to cashiers if waiter created the order
+      if (req.user.role === "waiter") {
+        const cashiers = await User.find({ role: "cashier", isActive: true });
+
+        for (const cashier of cashiers) {
+          const notification = new Notification({
+            recipient: cashier._id,
+            sender: req.user._id,
+            type: "new_order",
+            order: order._id,
+            title: "New Order",
+            message: `${
+              req.user.username
+            } created order #${order.orderNumber.substring(0, 10)}...`,
+          });
+          await notification.save();
+        }
       }
 
       await order.populate("items.menuItem cashier table");

@@ -32,8 +32,10 @@ import {
   KeyboardArrowUp,
 } from "@mui/icons-material";
 import axios from "axios";
+import { useAuth } from "../contexts/AuthContext";
 
 const NewOrder = () => {
+  const { user } = useAuth();
   const [menuItems, setMenuItems] = useState([]);
   const [cart, setCart] = useState([]);
   const [customerInfo, setCustomerInfo] = useState({ name: "", phone: "" });
@@ -45,12 +47,18 @@ const NewOrder = () => {
   const [showCart, setShowCart] = useState(false);
   const [tables, setTables] = useState([]);
   const [selectedTable, setSelectedTable] = useState("");
+  const [orderType, setOrderType] = useState("table"); // 'table', 'takeaway', or 'delivery'
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [cashiers, setCashiers] = useState([]);
+  const [selectedCashier, setSelectedCashier] = useState("");
   const cartRef = React.useRef(null);
 
   useEffect(() => {
     fetchMenuItems();
     fetchTables();
+    if (user && user.role === "admin") {
+      fetchCashiers();
+    }
 
     // Add scroll listener for scroll-to-top button
     const handleScroll = () => {
@@ -61,7 +69,7 @@ const NewOrder = () => {
 
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+  }, [user]);
 
   const fetchMenuItems = async () => {
     try {
@@ -80,6 +88,15 @@ const NewOrder = () => {
       setTables(response.data.filter((table) => table.status === "available"));
     } catch (error) {
       console.error("Error fetching tables:", error);
+    }
+  };
+
+  const fetchCashiers = async () => {
+    try {
+      const response = await axios.get("/api/auth/users?role=cashier");
+      setCashiers(response.data);
+    } catch (error) {
+      console.error("Error fetching cashiers:", error);
     }
   };
 
@@ -151,6 +168,8 @@ const NewOrder = () => {
         paymentMethod,
         customerInfo: customerInfo.name ? customerInfo : undefined,
         tableId: selectedTable || undefined,
+        orderType: orderType,
+        cashierId: selectedCashier || undefined,
       };
 
       const response = await axios.post("/api/orders", orderData);
@@ -159,6 +178,8 @@ const NewOrder = () => {
       setCustomerInfo({ name: "", phone: "" });
       setPaymentMethod("cash");
       setSelectedTable("");
+      setOrderType("table");
+      setSelectedCashier("");
 
       alert(`Order ${response.data.orderNumber} created successfully!`);
       fetchTables(); // Refresh table list
@@ -597,17 +618,53 @@ const NewOrder = () => {
                     </Box>
 
                     <Typography variant="subtitle2" gutterBottom sx={{ mt: 3 }}>
-                      Table Selection (Optional)
+                      Order Type & Table Selection
                     </Typography>
 
+                    {user?.role === "admin" && cashiers.length > 0 && (
+                      <>
+                        <FormControl fullWidth sx={{ mb: 2 }}>
+                          <InputLabel>Select Cashier (Optional)</InputLabel>
+                          <Select
+                            value={selectedCashier}
+                            onChange={(e) => setSelectedCashier(e.target.value)}
+                            label="Select Cashier (Optional)"
+                            size="small"
+                          >
+                            <MenuItem value="">Current User</MenuItem>
+                            {cashiers.map((cashier) => (
+                              <MenuItem key={cashier._id} value={cashier._id}>
+                                {cashier.username}
+                              </MenuItem>
+                            ))}
+                          </Select>
+                        </FormControl>
+                      </>
+                    )}
+
                     <FormControl fullWidth sx={{ mb: 2 }}>
-                      <InputLabel>Select Table</InputLabel>
+                      <InputLabel>Select Order Type or Table</InputLabel>
                       <Select
-                        value={selectedTable}
-                        onChange={(e) => setSelectedTable(e.target.value)}
+                        value={
+                          orderType === "table"
+                            ? selectedTable || ""
+                            : orderType
+                        }
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          if (value === "takeaway" || value === "delivery") {
+                            setOrderType(value);
+                            setSelectedTable("");
+                          } else {
+                            setOrderType("table");
+                            setSelectedTable(value);
+                          }
+                        }}
                         size="small"
                       >
-                        <MenuItem value="">Walk-in / Takeaway</MenuItem>
+                        <MenuItem value="takeaway">Walk-in / Takeaway</MenuItem>
+                        <MenuItem value="delivery">Delivery</MenuItem>
+                        <Divider />
                         {tables.map((table) => (
                           <MenuItem key={table._id} value={table._id}>
                             Table {table.tableNumber}
@@ -615,38 +672,6 @@ const NewOrder = () => {
                         ))}
                       </Select>
                     </FormControl>
-
-                    <Typography variant="subtitle2" gutterBottom>
-                      Customer Information (Optional)
-                    </Typography>
-
-                    <TextField
-                      fullWidth
-                      label="Customer Name"
-                      value={customerInfo.name}
-                      onChange={(e) =>
-                        setCustomerInfo({
-                          ...customerInfo,
-                          name: e.target.value,
-                        })
-                      }
-                      sx={{ mb: 2 }}
-                      size="small"
-                    />
-
-                    <TextField
-                      fullWidth
-                      label="Phone Number"
-                      value={customerInfo.phone}
-                      onChange={(e) =>
-                        setCustomerInfo({
-                          ...customerInfo,
-                          phone: e.target.value,
-                        })
-                      }
-                      sx={{ mb: 2 }}
-                      size="small"
-                    />
 
                     <FormControl fullWidth sx={{ mb: 3 }}>
                       <InputLabel>Payment Method</InputLabel>

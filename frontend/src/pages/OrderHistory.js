@@ -134,135 +134,272 @@ const OrderHistory = () => {
   const printBill = (order) => {
     const printWindow = window.open("", "_blank");
     const billContent = `
-      <html>
-        <head>
-          <title>Bill - ${order.orderNumber}</title>
-          <style>
-            body { font-family: Arial, sans-serif; padding: 20px; }
-            .header { text-align: center; margin-bottom: 20px; }
-            .order-details { margin-bottom: 20px; }
-            table { width: 100%; border-collapse: collapse; }
-            th, td { border-bottom: 1px solid #ddd; padding: 8px; text-align: left; }
-            .total { font-weight: bold; }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <h2>Amir Food Point</h2>
-            <p>Order: ${order.orderNumber}</p>
-            <p>Date: ${new Date(order.createdAt).toLocaleString()}</p>
-          </div>
-          
-          <div class="order-details">
-            <p><strong>Cashier:</strong> ${order.cashier.username}</p>
-            <p><strong>Payment:</strong> ${order.paymentMethod}</p>
-            ${
-              order.customerInfo?.name
-                ? `<p><strong>Customer:</strong> ${order.customerInfo.name}</p>`
-                : ""
-            }
-          </div>
-          
-          <table>
-            <thead>
+    <html>
+      <head>
+        <title>Bill - ${order.orderNumber}</title>
+        <style>
+          * { margin: 0; padding: 0; }
+          @media print {
+            body { width: 78mm; height: auto; margin: 0; padding: 0; }
+            @page { size: 78mm auto; margin: 0; padding: 0; }
+          }
+          body { 
+            font-family: 'Courier New', monospace; 
+            width: 78mm; 
+            padding: 3mm;
+            font-size: 10px;
+            line-height: 1.2;
+            font-weight: bold;
+          }
+          .header { 
+            text-align: center; 
+            margin-bottom: 3mm; 
+            border-bottom: 1px solid #000;
+            padding-bottom: 2mm;
+          }
+          .header h1 { font-size: 12px; font-weight: bold; margin-bottom: 1mm; }
+          .header p { font-size: 9px; margin: 0.5mm 0; font-weight: bold; }
+          .order-details { 
+            margin-bottom: 3mm; 
+            font-size: 9px;
+            line-height: 1.3;
+            font-weight: bold;
+          }
+          .order-details p { margin: 1mm 0; font-weight: bold; }
+          table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            margin-bottom: 2mm;
+            font-size: 9px;
+            font-weight: bold;
+            table-layout: fixed;
+          }
+          th, td { 
+            padding: 0.7mm 0.3mm;
+            text-align: left;
+            border: none;
+            font-weight: bold;
+            font-size: 8px;
+          }
+          th {
+            border-bottom: 1px solid #000;
+            font-weight: bold;
+            text-align: center;
+            font-size: 8px;
+          }
+          td:nth-child(1), th:nth-child(1) { width: 30%; text-align: left; }
+          td:nth-child(2), th:nth-child(2) { text-align: left; width: 12%; }
+          td:nth-child(3), th:nth-child(3) { text-align: left; width: 18%; }
+          td:nth-child(4), th:nth-child(4) { text-align: left; width: 25%; }
+          .total-row { 
+            border-top: 1px solid #000;
+            border-bottom: 1px solid #000;
+            font-weight: bold;
+            margin-top: 1mm;
+          }
+          .footer { 
+            text-align: center; 
+            margin-top: 2mm;
+            font-size: 9px;
+            border-top: 1px solid #000;
+            padding-top: 2mm;
+            font-weight: bold;
+          }
+        </style>
+      </head>
+      <body>
+        <div class="header">
+          <h1>AMIR FOOD POINT</h1>
+
+          <!-- ⭐ Added Address Line ⭐ -->
+          <p>Main Nishtar Bazar Near Ghosia Masjid</p>
+          <p>Main Ferozepur Road Lahore</p>
+
+          <p>Order: ${order.orderNumber}</p>
+          <p>${new Date(order.createdAt).toLocaleDateString()}</p>
+          <p>${new Date(order.createdAt).toLocaleTimeString()}</p>
+        </div>
+        
+        <div class="order-details">
+          <p>${
+            order.cashier.role
+              ? order.cashier.role.charAt(0).toUpperCase() +
+                order.cashier.role.slice(1)
+              : "Cashier"
+          }: ${order.cashier.username || order.cashier}</p>
+          <p>Payment: ${order.paymentMethod.toUpperCase()}</p>
+          ${
+            order.customerInfo?.name
+              ? `<p>Customer: ${order.customerInfo.name}</p>`
+              : ""
+          }
+          ${
+            order.customerInfo?.phone
+              ? `<p>Phone: ${order.customerInfo.phone}</p>`
+              : ""
+          }
+        </div>
+        
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Qty</th>
+              <th>Price</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${order.items
+              .map(
+                (item) => `
               <tr>
-                <th>Item</th>
-                <th>Qty</th>
-                <th>Price</th>
-                <th>Total</th>
+                <td>${item.menuItem.name}</td>
+                <td>${item.quantity}</td>
+                <td>Rs ${item.price.toFixed(0)}</td>
+                <td>Rs ${(item.price * item.quantity).toFixed(0)}</td>
               </tr>
-            </thead>
-            <tbody>
-              ${order.items
-                .map(
-                  (item) => `
-                <tr>
-                  <td>${item.menuItem.name}</td>
-                  <td>${item.quantity}</td>
-                  <td>Rs ${item.price.toFixed(2)}</td>
-                  <td>Rs ${(item.price * item.quantity).toFixed(2)}</td>
-                </tr>
-              `
-                )
-                .join("")}
-              <tr>
-                <td colspan="3" class="total">Total:</td>
-                <td class="total">Rs ${order.total.toFixed(2)}</td>
-              </tr>
-            </tbody>
-          </table>
-          
-          <div style="text-align: center; margin-top: 20px;">
-            <p>Thank you for your business!</p>
-          </div>
-        </body>
-      </html>
-    `;
+            `
+              )
+              .join("")}
+            <tr class="total-row">
+              <td colspan="3" style="text-align: right;">TOTAL:</td>
+              <td>Rs ${order.total.toFixed(0)}</td>
+            </tr>
+          </tbody>
+        </table>
+        
+        <div class="footer">
+          <p>Thank You!</p>
+          <p style="margin-top: 2mm;">════════════════════════</p>
+        </div>
+      </body>
+    </html>
+  `;
 
     printWindow.document.write(billContent);
     printWindow.document.close();
-    printWindow.print();
+    setTimeout(() => printWindow.print(), 250);
   };
 
   const printChefOrder = (order) => {
     const printWindow = window.open("", "_blank");
+
     const chefContent = `
-      <html>
-        <head>
-          <title>Chef Order - ${order.orderNumber}</title>
-          <style>
-            body { font-family: Arial, sans-serif; padding: 20px; }
-            .header { text-align: center; margin-bottom: 20px; border-bottom: 2px solid #000; padding-bottom: 10px; }
-            .order-number { font-size: 2em; font-weight: bold; margin: 10px 0; }
-            table { width: 100%; border-collapse: collapse; margin-top: 15px; }
-            th, td { border-bottom: 1px solid #ddd; padding: 12px 8px; text-align: left; font-size: 1.1em; }
-            th { background-color: #f5f5f5; }
-            .item-name { font-weight: bold; }
-            .quantity { font-size: 1.3em; font-weight: bold; }
-          </style>
-        </head>
-        <body>
-          <div class="header">
-            <h2>CHEF ORDER</h2>
-            <div class="order-number">Order #${
-              order.orderNumber.split("-")[1] ||
-              order.orderNumber.substring(order.orderNumber.length - 8)
-            }</div>
-            <p>${new Date(order.createdAt).toLocaleTimeString()}</p>
-            ${
-              order.table && order.table.tableNumber
-                ? `<p><strong>Table ${order.table.tableNumber}</strong></p>`
-                : "<p>TAKEAWAY</p>"
-            }
-          </div>
-          
-          <table>
-            <thead>
+    <html>
+      <head>
+        <title>Chef Order - ${order.orderNumber}</title>
+        <style>
+          * { margin: 0; padding: 0; }
+          @media print {
+            body { width: 78mm; margin: 0; padding: 0; }
+            @page { size: 78mm auto; margin: 0; padding: 0; }
+          }
+          body { 
+            font-family: 'Courier New', monospace; 
+            width: 78mm; 
+            padding: 3mm;
+            font-size: 11px;
+            line-height: 1.4;
+            font-weight: bold;
+          }
+          .header {
+            text-align: center;
+            margin-bottom: 4mm;
+            border-bottom: 2px solid #000;
+            padding-bottom: 3mm;
+          }
+          .header h1 { font-size: 14px; margin-bottom: 2mm; }
+          .order-number { font-size: 16px; font-weight: bold; margin: 2mm 0; }
+
+          table { 
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 3mm;
+            font-size: 10px;
+            table-layout: auto; /* ← allows auto sizing */
+          }
+
+          th {
+            border-bottom: 1px solid #000;
+            padding: 1mm 0.3mm;
+            text-align: left;
+            font-size: 9px;
+          }
+th:first-child { width: 45%; }
+      th:last-child { width: 32%; text-align: left; }
+          td { 
+            padding: 1mm 0.3mm;
+            font-size: 9px;
+            font-weight: bold;
+          }
+
+          .item-name { word-wrap: break-word; }
+          .qty-cell { text-align: left; font-size: 11px; }
+
+          tbody tr { border-bottom: 1px solid #ddd; }
+
+          .footer { 
+            text-align: center; 
+            margin-top: 3mm;
+            border-top: 2px solid #000;
+            padding-top: 2mm;
+            font-size: 10px;
+          }
+        </style>
+      </head>
+
+      <body>
+        <div class="header">
+          <h1>*** CHEF ORDER ***</h1>
+          <div class="order-number">Order #${
+            order.orderNumber.split("-")[1] ||
+            order.orderNumber.substring(order.orderNumber.length - 8)
+          }</div>
+          <p>${new Date(order.createdAt).toLocaleTimeString()}</p>
+
+          ${
+            order.orderType === "table" && order.table
+              ? `<p><strong>TABLE ${order.table.tableNumber}</strong></p>`
+              : order.orderType === "delivery"
+              ? "<p><strong>*** DELIVERY ***</strong></p>"
+              : "<p><strong>TAKEAWAY</strong></p>"
+          }
+        </div>
+
+        <table>
+          <thead>
+            <tr>
+              <th>ITEM</th>
+              <th>QTY</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${order.items
+              .map(
+                (item) => `
               <tr>
-                <th>Item</th>
-                <th style="text-align: center; width: 80px;">Qty</th>
+                <td class="item-name">${item.menuItem.name}</td>
+                <td class="qty-cell">${item.quantity}</td>
               </tr>
-            </thead>
-            <tbody>
-              ${order.items
-                .map(
-                  (item) => `
-                <tr>
-                  <td class="item-name">${item.menuItem.name}</td>
-                  <td class="quantity" style="text-align: center;">${item.quantity}</td>
-                </tr>
-              `
-                )
-                .join("")}
-            </tbody>
-          </table>
-        </body>
-      </html>
-    `;
+            `
+              )
+              .join("")}
+          </tbody>
+        </table>
+
+        <div class="footer">
+          <p>═════════════════════════</p>
+        </div>
+      </body>
+    </html>
+  `;
 
     printWindow.document.write(chefContent);
     printWindow.document.close();
-    printWindow.print();
+
+    setTimeout(() => printWindow.print(), 250);
   };
 
   const getStatusColor = (status) => {
@@ -581,11 +718,18 @@ const OrderHistory = () => {
                     </Typography>
                   </TableCell>
                   <TableCell>
-                    {order.table && order.table.tableNumber ? (
+                    {order.orderType === "table" && order.table ? (
                       <Chip
                         label={`Table ${order.table.tableNumber}`}
                         size="small"
                         color="primary"
+                        variant="outlined"
+                      />
+                    ) : order.orderType === "delivery" ? (
+                      <Chip
+                        label="Delivery"
+                        size="small"
+                        color="info"
                         variant="outlined"
                       />
                     ) : (
@@ -636,46 +780,58 @@ const OrderHistory = () => {
                     </Typography>
                   </TableCell>
                   <TableCell>
-                    <Box sx={{ display: "flex", gap: 1, alignItems: "center" }}>
-                      <IconButton
-                        onClick={() => printBill(order)}
-                        size="small"
-                        title="Print Bill"
-                      >
-                        <Print />
-                      </IconButton>
-                      <IconButton
-                        onClick={() => printChefOrder(order)}
-                        size="small"
-                        title="Print Kitchen"
-                      >
-                        <Delete />
-                      </IconButton>
+                    <Box
+                      sx={{
+                        display: "flex",
+                        gap: 1,
+                        alignItems: "center",
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      {order.status === "pending" ? (
+                        <>
+                          <IconButton
+                            onClick={() => printChefOrder(order)}
+                            size="small"
+                            title="Print Kitchen Bill"
+                            color="info"
+                          >
+                            <Print />
+                          </IconButton>
+                          {canEditAction(order) && (
+                            <IconButton
+                              onClick={() => handleEditOrder(order)}
+                              size="small"
+                              title="Update Order"
+                              color="primary"
+                            >
+                              <Edit />
+                            </IconButton>
+                          )}
+                          {canCompleteAction(order) && (
+                            <Button
+                              size="small"
+                              variant="contained"
+                              color="success"
+                              onClick={() =>
+                                updateOrderStatus(order._id, "completed")
+                              }
+                            >
+                              Complete
+                            </Button>
+                          )}
+                        </>
+                      ) : order.status === "completed" ? (
+                        <IconButton
+                          onClick={() => printBill(order)}
+                          size="small"
+                          title="Print Bill"
+                          color="success"
+                        >
+                          <Print />
+                        </IconButton>
+                      ) : null}
                     </Box>
-                    {canEditAction(order) && (
-                      <IconButton
-                        onClick={() => handleEditOrder(order)}
-                        size="small"
-                        title="Edit Order"
-                        color="primary"
-                        sx={{ ml: 1 }}
-                      >
-                        <Edit />
-                      </IconButton>
-                    )}
-                    {canCompleteAction(order) && (
-                      <Button
-                        size="small"
-                        variant="contained"
-                        color="success"
-                        onClick={() =>
-                          updateOrderStatus(order._id, "completed")
-                        }
-                        sx={{ ml: 1 }}
-                      >
-                        Complete
-                      </Button>
-                    )}
                   </TableCell>
                 </TableRow>
 

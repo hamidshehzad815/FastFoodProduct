@@ -2,7 +2,12 @@ const express = require("express");
 const { body, validationResult } = require("express-validator");
 const jwt = require("jsonwebtoken");
 const User = require("../models/User");
-const { authenticate, adminOnly } = require("../middleware/auth");
+const {
+  authenticate,
+  adminOnly,
+  adminOrCashier,
+  adminOrManager,
+} = require("../middleware/auth");
 
 const router = express.Router();
 
@@ -125,10 +130,17 @@ router.get("/me", authenticate, async (req, res) => {
   }
 });
 
-// Get all users (admin only)
-router.get("/users", authenticate, adminOnly, async (req, res) => {
+// Get all users (admin or cashier)
+router.get("/users", authenticate, adminOrCashier, async (req, res) => {
   try {
-    const users = await User.find().select("-password").sort({ createdAt: -1 });
+    const { role } = req.query;
+    const query = {};
+    if (role) {
+      query.role = role;
+    }
+    const users = await User.find(query)
+      .select("-password")
+      .sort({ createdAt: -1 });
     res.json(users);
   } catch (error) {
     console.error("Error fetching users:", error);

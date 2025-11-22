@@ -38,12 +38,16 @@ const authorize = (roles) => {
 
 const adminOnly = authorize(["admin"]);
 const cashierOnly = authorize(["cashier"]);
+const adminOrCashier = authorize(["admin", "cashier"]);
 const waiterOrCashierOrAdmin = authorize(["admin", "cashier", "waiter"]);
+const adminOrManager = authorize(["admin", "manager"]);
 
 module.exports = {
   authenticate,
   authorize,
   adminOnly,
+  adminOrCashier,
+  adminOrManager,
   cashierOnly,
   waiterOrCashierOrAdmin,
 };

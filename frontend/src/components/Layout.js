@@ -27,6 +27,7 @@ import {
   ChevronRight,
 } from "@mui/icons-material";
 import { useAuth } from "../contexts/AuthContext";
+import NotificationBell from "./NotificationBell";
 
 const Layout = ({ children }) => {
   const { user, logout } = useAuth();
@@ -59,7 +60,7 @@ const Layout = ({ children }) => {
       text: "New Order",
       icon: <AddShoppingCart />,
       path: "/new-order",
-      roles: ["admin", "waiter"],
+      roles: ["admin", "waiter", "cashier"],
     },
     {
       text: "Orders",
@@ -160,6 +161,7 @@ const Layout = ({ children }) => {
           <Typography variant="h6" noWrap sx={{ flexGrow: 1 }}>
             {user?.username} ({user?.role})
           </Typography>
+          <NotificationBell />
           <Button color="inherit" onClick={handleLogout} startIcon={<Logout />}>
             Logout
           </Button>

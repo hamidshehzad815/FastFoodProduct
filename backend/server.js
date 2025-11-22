@@ -57,7 +57,7 @@ app.use("/api/categories", require("./routes/category"));
 app.use("/api/orders", require("./routes/order"));
 app.use("/api/sales", require("./routes/sales"));
 app.use("/api/tables", require("./routes/table"));
-app.use("/api/categories", require("./routes/category"));
+app.use("/api/notifications", require("./routes/notifications"));
 
 // 404 handler
 app.use((req, res) => {

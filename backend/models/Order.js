@@ -39,6 +39,11 @@ const orderSchema = new mongoose.Schema(
       ref: "Table",
       default: null,
     },
+    orderType: {
+      type: String,
+      enum: ["table", "takeaway", "delivery"],
+      default: "takeaway",
+    },
     items: [orderItemSchema],
     subtotal: {
       type: Number,

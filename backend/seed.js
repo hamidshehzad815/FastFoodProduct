@@ -51,8 +51,8 @@ const seedData = async () => {
 
     // Create sample waiter user
     const waiter1 = new User({
-      username: "waiter1",
-      password: "waiter123",
+      username: "shah",
+      password: "121212",
       role: "waiter",
     });
     await waiter1.save();
@@ -60,8 +60,8 @@ const seedData = async () => {
 
     // Create sample cashier user
     const cashier1 = new User({
-      username: "cashier1",
-      password: "cashier123",
+      username: "shah1",
+      password: "121212",
       role: "cashier",
     });
     await cashier1.save();
